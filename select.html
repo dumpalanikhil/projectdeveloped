@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Functional Menu | EV Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    
+    <!-- Main Menu Panel -->
+    <div class="landing-container menu-container" id="mainMenu">
+        <main class="glass-panel">
+            <div class="badge">Control Center</div>
+            <h1 class="main-title">Select <span class="gradient-text">Functionality</span></h1>
+            <p class="subtitle">Choose an option below to proceed with the VR and AI Experience.</p>
+            
+            <div class="action-wrapper vertical-menu">
+                <button class="btn primary-btn menu-btn" onclick="showSection('ai-designs')">
+                    <span class="btn-content">AI Generated EV Designs</span>
+                    <span class="btn-glow"></span>
+                </button>
+                <button class="btn primary-btn menu-btn" onclick="window.location.href='report.html'" id="btn-report">
+                    <span class="btn-content">📊 Analytics &amp; Report</span>
+                    <span class="btn-glow"></span>
+                </button>
+                <button class="btn primary-btn menu-btn disabled">
+                    <span class="btn-content">Lighting Setup (Coming Soon)</span>
+                    <span class="btn-glow"></span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- AI Designs Panel -->
+    <div class="landing-container menu-container hidden" id="aiDesignsPanel">
+        <main class="glass-panel expanded-panel">
+            <button class="back-btn" onclick="showSection('main-menu')">← Back to Menu</button>
+            <div class="badge">AI Generation</div>
+            <h2 class="section-title">Explore <span class="gradient-text">Designs</span></h2>
+            <p class="subtitle">Realistic premium Indian EV interior parts</p>
+            
+            <div class="design-grid">
+                <div class="design-card" onclick="window.location.href='part-viewer.html?part=steering'">
+                    <div class="card-img" style="background-image: url('assets/ev_steering.png')"></div>
+                    <h3>Steering</h3>
+                </div>
+                <div class="design-card" onclick="window.location.href='part-viewer.html?part=tyres'">
+                    <div class="card-img" style="background-image: url('assets/ev_tyre.png')"></div>
+                    <h3>Tyres</h3>
+                </div>
+                <div class="design-card" onclick="window.location.href='part-viewer.html?part=display'">
+                    <div class="card-img" style="background-image: url('assets/ev_display.png')"></div>
+                    <h3>Display</h3>
+                </div>
+                <div class="design-card" onclick="window.location.href='part-viewer.html?part=dashboard'">
+                    <div class="card-img" style="background-image: url('assets/ev_dashboard.png')"></div>
+                    <h3>Dashboard</h3>
+                </div>
+                <div class="design-card" onclick="window.location.href='part-viewer.html?part=doorpanels'">
+                    <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=600&auto=format&fit=crop')"></div>
+                    <h3>Doorpanels</h3>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for full view -->
+    <div class="modal hidden" id="designModal">
+        <div class="modal-content glass-panel">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <h2 id="modalTitle" class="gradient-text">Part Name</h2>
+            <div class="modal-image-container">
+                <img id="modalImage" src="" alt="Part Image">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showSection(sectionId) {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('aiDesignsPanel').classList.add('hidden');
+
+            if (sectionId === 'main-menu') {
+                document.getElementById('mainMenu').classList.remove('hidden');
+            } else if (sectionId === 'ai-designs') {
+                document.getElementById('aiDesignsPanel').classList.remove('hidden');
+            }
+        }
+
+        function viewDesign(title, imageSrc) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalImage').src = imageSrc;
+            document.getElementById('designModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('designModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

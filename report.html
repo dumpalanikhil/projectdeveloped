@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics & Report | EV Design Analyzer</title>
+    <meta name="description"
+        content="Comprehensive eye-tracking analytics report for AI-generated EV interior designs. Download offline.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/report.css">
+    <!-- Chart.js (CDN – used only for rendering; download is pure client-side) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF + html2canvas for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+
+<body class="report-body">
+
+    <!-- Background orbs -->
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+
+    <!-- ===== TOP NAV ===== -->
+    <header class="rpt-header" id="rpt-header">
+        <div class="rpt-header-left">
+            <a href="select.html" class="back-btn-rpt">← Control Center</a>
+            <div class="rpt-logo">
+                <span class="gradient-text">EV</span> Analyzer
+                <span class="badge-inline">Report</span>
+            </div>
+        </div>
+        <div class="rpt-header-right" id="header-actions">
+            <button class="rpt-btn rpt-btn-outline" onclick="downloadCSV()" id="btn-csv"
+                title="Download CSV – works offline">
+                ⬇ Download CSV
+            </button>
+            <button class="rpt-btn rpt-btn-primary" onclick="downloadPDF()" id="btn-pdf"
+                title="Download PDF – works offline">
+                📄 Download PDF
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="rpt-main" id="report-printable">
+
+        <!-- Session Info Banner -->
+        <section class="rpt-section session-banner" id="session-banner">
+            <div class="session-meta">
+                <div class="meta-item">
+                    <span class="meta-label">Part / Component</span>
+                    <span class="meta-value gradient-text" id="rpt-part-name">—</span>
+                </div>
+                <div class="meta-divider"></div>
+                <div class="meta-item">
+                    <span class="meta-label">Session Date</span>
+                    <span class="meta-value" id="rpt-date">—</span>
+                </div>
+                <div class="meta-divider"></div>
+                <div class="meta-item">
+                    <span class="meta-label">Models Tracked</span>
+                    <span class="meta-value" id="rpt-model-count">—</span>
+                </div>
+                <div class="meta-divider"></div>
+                <div class="meta-item">
+                    <span class="meta-label">Total Session Dwell</span>
+                    <span class="meta-value" id="rpt-total-dwell">—</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== KPI CARDS ===== -->
+        <section class="rpt-section">
+            <h2 class="rpt-section-title">Key Metrics <span class="gradient-text">Overview</span></h2>
+            <div class="kpi-grid" id="kpi-grid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ===== DETAILED TRACKING TABLE ===== -->
+        <section class="rpt-section">
+            <div class="rpt-section-header">
+                <h2 class="rpt-section-title">Detailed <span class="gradient-text">Tracking Sheet</span></h2>
+                <p class="rpt-section-sub">Per-model eye-tracking analytics linked to AI-generated EV designs</p>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="rpt-table" id="main-table">
+                    <thead>
+                        <tr>
+                            <th class="col-rank">#</th>
+                            <th class="col-part">EV Part</th>
+                            <th class="col-model">AI Design Model</th>
+                            <th class="col-status">Upload Status</th>
+                            <th class="col-visits">
+                                <span class="th-icon">👁</span>
+                                Visits
+                            </th>
+                            <th class="col-fixation">
+                                <span class="th-icon">🎯</span>
+                                Peak Fixation Time
+                            </th>
+                            <th class="col-dwell">
+                                <span class="th-icon">⏱</span>
+                                Total Dwell Time
+                            </th>
+                            <th class="col-attn">Attention Level</th>
+                            <th class="col-score">Engagement Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="main-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===== ALL SESSIONS HISTORY TABLE ===== -->
+        <section class="rpt-section" id="history-section">
+            <div class="rpt-section-header">
+                <h2 class="rpt-section-title">All Session <span class="gradient-text">History</span></h2>
+                <p class="rpt-section-sub">Aggregate data across all parts explored in this browser</p>
+            </div>
+            <div class="table-wrapper">
+                <table class="rpt-table" id="history-table">
+                    <thead>
+                        <tr>
+                            <th>Session #</th>
+                            <th>EV Part</th>
+                            <th>Date &amp; Time</th>
+                            <th>Best Model</th>
+                            <th>Total Visits</th>
+                            <th>Total Dwell (s)</th>
+                            <th>Top Engagement</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div style="text-align:right; margin-top: 1rem;">
+                <button class="rpt-btn rpt-btn-danger" onclick="clearHistory()" id="btn-clear-history">🗑 Clear All
+                    History</button>
+            </div>
+        </section>
+
+        <!-- ===== CHARTS ===== -->
+        <section class="rpt-section">
+            <h2 class="rpt-section-title">Visual <span class="gradient-text">Analytics</span></h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">Dwell Time per Design Model (s)</h3>
+                    <div class="chart-wrap">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Attention Distribution (%)</h3>
+                    <div class="chart-wrap">
+                        <canvas id="doughnutChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card chart-card-wide">
+                    <h3 class="chart-title">Visits vs Dwell Time Comparison</h3>
+                    <div class="chart-wrap chart-wrap-wide">
+                        <canvas id="bubbleChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== AI RECOMMENDATION ===== -->
+        <section class="rpt-section">
+            <div class="recommendation-card" id="recommendation-card">
+                <div class="rec-icon">🤖</div>
+                <div class="rec-body">
+                    <h3 class="rec-title">AI Design Recommendation</h3>
+                    <p class="rec-text" id="rec-text">Loading analysis...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== FOOTER ===== -->
+        <footer class="rpt-footer" id="rpt-footer">
+            <p>EV Interior VR Analyzer &nbsp;|&nbsp; AI Design Tracking Report &nbsp;|&nbsp; Generated: <span
+                    id="footer-date"></span></p>
+            <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.5rem;">All data collected locally.
+                No internet required for download.</p>
+        </footer>
+    </main>
+
+    <!-- ===== NO DATA STATE ===== -->
+    <div class="no-data-overlay hidden" id="no-data-overlay">
+        <div class="no-data-box">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📊</div>
+            <h2 class="gradient-text">No Session Data Found</h2>
+            <p style="color: var(--text-secondary); margin: 1rem 0 2rem;">Start a tracking session from the AI Generated
+                EV Designs section, then click "Generate Report".</p>
+            <a href="select.html" class="rpt-btn rpt-btn-primary">Go to Control Center</a>
+        </div>
+    </div>
+
+    <script src="js/report.js"></script>
+</body>
+
+</html>

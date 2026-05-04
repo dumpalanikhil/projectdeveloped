@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Interior Viewer | EV Analyzer</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/heatmap.js/2.0.0/heatmap.min.js"></script>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <h2>Loading Immersive Interior...</h2>
+    </div>
+
+    <div id="viewer-container">
+        <div id="canvas-container"></div>
+        <div id="heatmap-container"></div>
+        <div id="crosshair"></div>
+        
+        <div class="ui-layer">
+            <div class="top-bar">
+                <div class="controls">
+                    <button class="control-btn active" id="btn-orbit" onclick="setMode('orbit')">Orbit Mode</button>
+                    <button class="control-btn" id="btn-tour" onclick="setMode('tour')">Auto Tour</button>
+                    <button class="control-btn" id="btn-fp" onclick="setMode('fp')">First Person</button>
+                    <button class="control-btn" id="btn-heatmap" onclick="toggleHeatmap()">Show Heatmap</button>
+                </div>
+                <button class="btn" style="padding: 10px 20px; font-size: 1rem; border-color: #ff3333; color: #ff3333;" onclick="endSession()">End Session & View Report</button>
+            </div>
+            
+            <div class="bottom-bar">
+                <div class="metrics-panel">
+                    <h3>Attention Tracking</h3>
+                    <div class="metric">
+                        <span class="metric-name">Focusing On:</span>
+                        <span class="metric-value" id="val-focus">None</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Dwell Time:</span>
+                        <span class="metric-value" id="val-dwell">0.0s</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Attention Level:</span>
+                        <span class="metric-value" id="val-level" style="color:#999;">No Tracking</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/heatmap-manager.js"></script>
+    <script src="js/analytics.js"></script>
+    <script src="js/scene.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/tracking.js"></script>
+</body>
+</html>

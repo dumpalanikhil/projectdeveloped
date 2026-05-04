@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D VR Part Generator Viewer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        .ui-layer {
+            position: absolute;
+            z-index: 2;
+            top: 2rem;
+            left: 2rem;
+            pointer-events: auto;
+        }
+        .overlay-title {
+            position: absolute;
+            z-index: 2;
+            top: 2rem;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+        }
+        .instruction {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-family: 'Space Grotesk', sans-serif;
+            margin-top: 0.5rem;
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 1.5rem;
+            z-index: 10;
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            display: none;
+        }
+        .design-label {
+            position: absolute;
+            color: white;
+            padding: 5px 15px;
+            background: rgba(25, 25, 30, 0.8);
+            border: 1px solid var(--accent-primary);
+            border-radius: 20px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.9rem;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            transition: opacity 0.3s;
+        }
+
+        /* Upload Panel UI */
+        .upload-panel {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-radius: 16px;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+        .upload-panel h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--accent-primary);
+            margin-bottom: 0.2rem;
+        }
+        .upload-panel p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .upload-slots {
+            display: flex;
+            gap: 1.5rem;
+        }
+        .upload-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed var(--accent-primary);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .upload-slot.active {
+            border-color: var(--accent-secondary);
+            background: rgba(112, 0, 255, 0.1);
+        }
+        .slot-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+        }
+        .preview-thumb {
+            width: 60px;
+            height: 40px;
+            border-radius: 4px;
+            background-size: cover;
+            background-position: center;
+            display: none;
+        }
+        .secondary-btn {
+            background: transparent;
+            border: 1px solid var(--accent-secondary);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .secondary-btn:hover {
+            background: var(--accent-secondary);
+        }
+
+        /* Camera Controls UI */
+        .camera-controls {
+            position: absolute;
+            top: 50%;
+            right: 2rem;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 10;
+            background: rgba(10, 10, 15, 0.85);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+        }
+        .camera-controls h4 {
+            color: var(--text-secondary);
+            font-family: 'Space Grotesk', sans-serif;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .cam-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--accent-primary);
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .cam-btn:hover {
+            background: var(--accent-primary);
+            color: #000;
+        }
+
+        /* Analytics HUD */
+        .analytics-hud {
+            position: absolute;
+            z-index: 10;
+            top: 2rem;
+            right: 2rem;
+            width: 300px;
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            color: #fff;
+            font-family: 'Space Grotesk', sans-serif;
+            pointer-events: none;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border-top: 3px solid var(--accent-primary);
+            opacity: 0; /* Hidden by default */
+            transition: opacity 0.3s ease;
+        }
+        .analytics-hud.active {
+            opacity: 1;
+        }
+        .hud-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-primary);
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.8rem;
+        }
+        .target-indicator {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-dot {
+            width: 12px; height: 12px;
+            background-color: #00ff00;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        .metric-group { margin-bottom: 0.8rem; }
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.2rem;
+        }
+        .metric-val {
+            font-size: 1.8rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+        }
+        .metric-unit {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">Generating 3D Model...</div>
+    
+    <div class="ui-layer">
+        <a href="select.html" class="back-btn" style="position: relative; top: 0; left: 0; display: inline-block;">← Back to Menu</a>
+    </div>
+
+    <div class="overlay-title">
+        <h1 class="main-title" id="partTitle" style="font-size: 2.5rem; margin-bottom: 0;"><span class="gradient-text">AI 3D Visualizer</span></h1>
+        <p class="instruction">Upload a design to instantly convert to a 3D part</p>
+    </div>
+
+    <!-- Analytics Dashboard -->
+    <div class="analytics-hud" id="analyticsHud">
+        <div class="hud-title">AI Design Tracking</div>
+        <div class="target-indicator">
+            <span class="status-dot active" id="statusDot"></span>
+            <span id="targetName" style="color: #00ff00;">No Design</span>
+        </div>
+        <div class="metric-group">
+            <div class="metric-label">Current Fixation Time</div>
+            <div class="metric-val" id="fixationTime">0 <span class="metric-unit">ms</span></div>
+        </div>
+        <div class="metric-group">
+            <div class="metric-label">Total Dwell Time</div>
+            <div class="metric-val" id="dwellTime">0.0 <span class="metric-unit">s</span></div>
+        </div>
+        <div class="metric-group" style="margin-bottom: 0;">
+            <div class="metric-label">Number of Visits</div>
+            <div class="metric-val" id="visitCount">0</div>
+        </div>
+    </div>
+
+    <!-- Upload Panel UI -->
+    <div class="upload-panel">
+        <h3>AI 2D-to-3D Generator</h3>
+        <p>Upload a localized JPG design to fill each slot</p>
+        <div class="upload-slots">
+            <div class="upload-slot" id="slot-0">
+                <span class="slot-title">Model 1</span>
+                <div class="preview-thumb" id="thumb-0"></div>
+                <button class="secondary-btn" onclick="document.getElementById('file-0').click()">Upload JPG</button>
+                <input type="file" id="file-0" accept="image/*" style="display:none;" onchange="handleUpload(0, this)">
+            </div>
+            <div class="upload-slot" id="slot-1">
+                <span class="slot-title">Model 2</span>
+                <div class="preview-thumb" id="thumb-1"></div>
+                <button class="secondary-btn" onclick="document.getElementById('file-1').click()">Upload JPG</button>
+                <input type="file" id="file-1" accept="image/*" style="display:none;" onchange="handleUpload(1, this)">
+            </div>
+            <div class="upload-slot" id="slot-2">
+                <span class="slot-title">Model 3</span>
+                <div class="preview-thumb" id="thumb-2"></div>
+                <button class="secondary-btn" onclick="document.getElementById('file-2').click()">Upload JPG</button>
+                <input type="file" id="file-2" accept="image/*" style="display:none;" onchange="handleUpload(2, this)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Individual Visualization controls -->
+    <div class="camera-controls">
+        <h4>Individual Visualization</h4>
+        <button class="cam-btn" onclick="visualizeModel(0)">Inspect Model 1</button>
+        <button class="cam-btn" onclick="visualizeModel(1)">Inspect Model 2</button>
+        <button class="cam-btn" onclick="visualizeModel(2)">Inspect Model 3</button>
+        <button class="cam-btn" onclick="visualizeModel(-1)" style="margin-top: 10px; border-color: var(--accent-secondary)">Reset / View All</button>
+        <button class="cam-btn" onclick="saveSessionToReport()" style="margin-top: 10px; background: linear-gradient(135deg, rgba(0,240,255,0.2), rgba(112,0,255,0.2)); border-color: var(--accent-primary); font-size: 0.85rem;">📊 Generate Report</button>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const part = urlParams.get('part') || 'steering';
+        
+        const partTitles = {
+            'steering': 'Steering Wheel AI visualizer',
+            'tyres': 'Alloy & Tyre AI visualizer',
+            'display': 'Display Interface AI visualizer',
+            'dashboard': 'Dashboard AI visualizer',
+            'doorpanels': 'Door Panel AI visualizer'
+        };
+
+        // --- METRICS DATA ---
+        const trackingData = {
+            0: { name: 'Design Model 1', visits: 0, dwellMs: 0 },
+            1: { name: 'Design Model 2', visits: 0, dwellMs: 0 },
+            2: { name: 'Design Model 3', visits: 0, dwellMs: 0 }
+        };
+        let currentFocus = null;
+        let fixationStart = 0;
+        let lastFrameTime = performance.now();
+        let isTargetHovered = false;
+        let lastHoverState = false;
+
+        // --- THREE.JS SETUP ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050505, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 1.5, 7);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 + 0.1;
+        controls.minDistance = 3;
+        controls.maxDistance = 15;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const spotlight = new THREE.SpotLight(0x00f0ff, 2);
+        spotlight.position.set(0, 10, 0);
+        spotlight.angle = Math.PI / 4;
+        spotlight.penumbra = 0.5;
+        scene.add(spotlight);
+        
+        const spotlight2 = new THREE.SpotLight(0x7000ff, 2);
+        spotlight2.position.set(0, -10, 0);
+        spotlight2.angle = Math.PI / 4;
+        spotlight2.penumbra = 0.5;
+        scene.add(spotlight2);
+
+        // Env Floor
+        const floorGeo = new THREE.PlaneGeometry(50, 50);
+        const floorMat = new THREE.MeshStandardMaterial({ 
+            color: 0x050505,
+            roughness: 0.1,
+            metalness: 0.8
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -2;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(50, 50, 0x00f0ff, 0x111111);
+        grid.position.y = -1.99;
+        grid.material.opacity = 0.2;
+        grid.material.transparent = true;
+        scene.add(grid);
+
+        // Arrays to hold our objects and materials for easy updating
+        const panels = [];
+        const modelMaterials = [];
+
+        const positions = [
+            { x: -7.5, z: -1, rotY: Math.PI / 8 },   // Left
+            { x: 0, z: 0, rotY: 0 },                 // Center
+            { x: 7.5, z: -1, rotY: -Math.PI / 8 }    // Right
+        ];
+
+        for (let index = 0; index < 3; index++) {
+            // Initiate with an empty "wireframe" AI scanning mode
+            const material = new THREE.MeshStandardMaterial({ 
+                color: 0x111111,
+                wireframe: true,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8
+            });
+            modelMaterials.push(material);
+
+            // GENERATING 3 UNIQUE 3D MODELS PER PART SECTION
+            let mesh;
+            if (part === 'steering') {
+                if (index === 0) mesh = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.25, 32, 100), material);
+                else if (index === 1) { 
+                    mesh = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.3, 16, 4, Math.PI * 1.5), material); 
+                    mesh.rotation.z = Math.PI / 4; 
+                }
+                else mesh = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.2, 8, 6), material);
+            } 
+            else if (part === 'tyres') {
+                if (index === 0) mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1.0, 32), material);
+                else if (index === 1) mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.4, 64), material);
+                else mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.8, 16), material);
+                mesh.rotation.x = Math.PI / 2;
+                mesh.rotation.z = Math.PI / 2;
+            }
+            else if (part === 'display') {
+                if (index === 0) mesh = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 1.5, 64, 1, false, -Math.PI/8, Math.PI/4), material);
+                else if (index === 1) { 
+                    mesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.2, 0.1), material); 
+                    mesh.rotation.x = -0.2; 
+                }
+                else {
+                    mesh = new THREE.Group();
+                    const m1 = new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 0.05), material);
+                    const m2 = new THREE.Mesh(new THREE.BoxGeometry(2, 1.5, 0.05), material);
+                    m1.position.x = -1.1; m1.rotation.y = 0.2;
+                    m2.position.x = 1.1; m2.rotation.y = -0.2;
+                    mesh.add(m1, m2);
+                }
+            } 
+            else if (part === 'dashboard') {
+                if (index === 0) mesh = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 1.5, 64, 1, false, -Math.PI/6, Math.PI/3), material);
+                else if (index === 1) {
+                    mesh = new THREE.Group();
+                    const topTier = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 1), material);
+                    topTier.position.y = 0.5; topTier.position.z = -0.2;
+                    const botTier = new THREE.Mesh(new THREE.BoxGeometry(4, 0.8, 0.5), material);
+                    botTier.position.y = -0.3; botTier.position.z = 0.3;
+                    mesh.add(topTier, botTier);
+                }
+                else {
+                    mesh = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, 0.4), material);
+                    mesh.rotation.x = 0.2;
+                }
+            }
+            else { // doorpanels
+                if (index === 0) mesh = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 2.5, 32, 1, false, -Math.PI/12, Math.PI/6), material);
+                else if (index === 1) { 
+                    mesh = new THREE.Mesh(new THREE.BoxGeometry(3, 2.5, 0.2), material); 
+                    mesh.rotation.y = Math.PI/8; 
+                }
+                else {
+                    mesh = new THREE.Group();
+                    const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 0.1), material);
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 0.6), material);
+                    arm.position.y = -0.2; arm.position.z = 0.3;
+                    mesh.add(back, arm);
+                }
+            }
+
+            // Outline Box to show waiting for AI
+            if (mesh.type === "Group") {
+                mesh.children.forEach(child => {
+                    const edges = new THREE.EdgesGeometry(child.geometry);
+                    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x7000ff, transparent: true, opacity: 0.5 }));
+                    child.add(line);
+                });
+            } else {
+                const edges = new THREE.EdgesGeometry(mesh.geometry);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x7000ff, transparent: true, opacity: 0.5 }));
+                mesh.add(line);
+            }
+
+            const group = new THREE.Group();
+            group.add(mesh);
+            
+            group.position.set(positions[index].x, 0.5, positions[index].z);
+            group.rotation.y = positions[index].rotY;
+            
+            group.userData = {
+                baseY: group.position.y,
+                offset: Math.random() * Math.PI * 2,
+                name: `Design Model ${index + 1}`
+            };
+
+            scene.add(group);
+            panels.push(group);
+
+            const label = document.createElement('div');
+            label.className = 'design-label';
+            label.innerText = `Awaiting Upload...`;
+            document.body.appendChild(label);
+            group.userData.label = label;
+        }
+
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 500;
+        const posArray = new Float32Array(particlesCount * 3);
+        for(let i = 0; i < particlesCount * 3; i++) posArray[i] = (Math.random() - 0.5) * 20;
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({ size: 0.05, color: 0x00f0ff, transparent: true, opacity: 0.5 });
+        const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particlesMesh);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const vector = new THREE.Vector3();
+        const clock = new THREE.Clock();
+        
+        let targetCamPos = null;
+        let targetControlsPos = null;
+
+        function visualizeModel(index) {
+            const now = performance.now();
+            
+            if (index === -1) {
+                // View All (Stop Tracking)
+                targetCamPos = new THREE.Vector3(0, 1.5, 12);
+                targetControlsPos = new THREE.Vector3(0, 0, 0);
+                
+                currentFocus = null;
+                document.getElementById('analyticsHud').classList.remove('active');
+                return;
+            }
+
+            // Positions based on the individual models (-7.5, 0, 7.5)
+            const modelOffsets = [-7.5, 0, 7.5];
+            const targetX = modelOffsets[index];
+
+            // Trigger Analytics Tracking Start
+            if (currentFocus !== index) {
+                currentFocus = index;
+                fixationStart = performance.now();
+                trackingData[index].visits++;
+                
+                // Show HUD
+                document.getElementById('analyticsHud').classList.add('active');
+                document.getElementById('targetName').innerText = trackingData[index].name;
+                document.getElementById('visitCount').innerText = trackingData[index].visits;
+            }
+
+            // Animate camera to move directly in front of the individual selected model
+            targetCamPos = new THREE.Vector3(targetX, 1.5, 4);
+            targetControlsPos = new THREE.Vector3(targetX, 0, 0);
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('pointerdown', (event) => {
+            if (event.target.tagName === 'BUTTON' || event.target.closest('.camera-controls') || event.target.closest('.upload-panel')) return;
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(panels, true);
+            if (intersects.length > 0) {
+                let obj = intersects[0].object;
+                while(obj && obj.parent && !obj.userData.name) obj = obj.parent;
+                if (obj && obj.userData.name) {
+                    const match = obj.userData.name.match(/\d+/);
+                    if (match) visualizeModel(parseInt(match[0]) - 1);
+                }
+            } else {
+                visualizeModel(-1);
+            }
+        });
+
+        // Track live mouse movement for Eye-Tracking simulation
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function handleTargeted(deltaMs) {
+            if (!lastHoverState) {
+                // Just became targeted
+                fixationStart = performance.now();
+                lastHoverState = true;
+                document.getElementById('statusDot').classList.add('active');
+                document.getElementById('targetName').style.color = '#00ff00';
+            }
+            
+            // Update Fixation & Dwell
+            const currentFixationMs = performance.now() - fixationStart;
+            document.getElementById('fixationTime').innerHTML = `${Math.floor(currentFixationMs)} <span class="metric-unit">ms</span>`;
+            
+            trackingData[currentFocus].dwellMs += deltaMs;
+            document.getElementById('dwellTime').innerHTML = `${(trackingData[currentFocus].dwellMs / 1000).toFixed(2)} <span class="metric-unit">s</span>`;
+        }
+
+        function handleNotTargeted() {
+            if (lastHoverState) {
+                // Just lost target
+                lastHoverState = false;
+                document.getElementById('statusDot').classList.remove('active');
+                document.getElementById('targetName').style.color = '#ff3333';
+                document.getElementById('fixationTime').innerHTML = `0 <span class="metric-unit">ms (Paused)</span>`;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            
+            const now = performance.now();
+            const deltaMs = now - lastFrameTime;
+            lastFrameTime = now;
+
+            // Tracking Update Loop (Only runs while inspecting an individual model)
+            if (currentFocus !== null) {
+                // Project mouse to see if it specifically hovers the focused model
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects([panels[currentFocus]], true);
+                
+                if (intersects.length > 0) {
+                    handleTargeted(deltaMs);
+                } else {
+                    handleNotTargeted();
+                }
+            }
+
+            if (targetCamPos && targetControlsPos) {
+                camera.position.lerp(targetCamPos, 0.05);
+                controls.target.lerp(targetControlsPos, 0.05);
+                
+                // Stop interpolating cleanly when close
+                if (camera.position.distanceTo(targetCamPos) < 0.1 && controls.target.distanceTo(targetControlsPos) < 0.1) {
+                    targetCamPos = null; 
+                    targetControlsPos = null;
+                }
+            }
+
+            controls.update();
+
+            panels.forEach((group, i) => {
+                group.position.y = group.userData.baseY + Math.sin(time * 2 + group.userData.offset) * 0.15;
+                
+                // Subtle float only — rotation is now fully controlled by OrbitControls / user interaction
+                if (!group.userData.uploaded && part === 'tyres') {
+                    group.children[0].rotation.y = time * 0.5;
+                }
+                
+                group.updateMatrixWorld();
+                vector.setFromMatrixPosition(group.matrixWorld);
+                vector.y += 1.5; 
+                vector.project(camera);
+                
+                if (vector.z < 1) { 
+                    const x = (vector.x * .5 + .5) * window.innerWidth;
+                    const y = (vector.y * -.5 + .5) * window.innerHeight;
+                    group.userData.label.style.left = `${x}px`;
+                    group.userData.label.style.top = `${y}px`;
+                    group.userData.label.style.opacity = 1;
+                } else {
+                    group.userData.label.style.opacity = 0;
+                }
+            });
+
+            particlesMesh.rotation.y = time * 0.05;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // UPLOAD & AI CONVERT LOGIC
+        const textureLoader = new THREE.TextureLoader();
+
+        function handleUpload(slotIndex, inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            // Show a quick loading state
+            document.getElementById('loading').style.display = 'block';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                
+                // Update UI Thumbnail
+                const thumb = document.getElementById(`thumb-${slotIndex}`);
+                thumb.style.display = 'block';
+                thumb.style.backgroundImage = `url(${dataUrl})`;
+                document.getElementById(`slot-${slotIndex}`).classList.add('active');
+                
+                // Load Texture to 3D and "Convert" (map it to material)
+                textureLoader.load(dataUrl, function(texture) {
+                    // Extract exact dimensions from the uploaded picture
+                    const imgWidth = texture.image.width;
+                    const imgHeight = texture.image.height;
+                    const aspect = imgWidth / imgHeight;
+                    
+                    // volumetric physical shape creation
+                    const baseHeight = 3.0;
+                    const newWidth = baseHeight * aspect;
+                    
+                    // Thicker depth so the side views are highly visible
+                    const depth = 0.5; 
+                    
+                    // Box geometry for subtle extrusion mapping
+                    const exactGeo = new THREE.BoxGeometry(newWidth, baseHeight, depth, 64, 64, 2);
+                    
+                    const hdMaterial = new THREE.MeshStandardMaterial({
+                        map: texture,                 
+                        displacementMap: texture,      
+                        displacementScale: 0.15,     
+                        roughness: 0.3,
+                        metalness: 0.6,
+                        emissive: new THREE.Color(0x111111),
+                    });
+                    
+                    // Map the uploaded texture to ALL SIDES so all views of the image are visible
+                    const multiMaterials = [
+                        hdMaterial, hdMaterial, hdMaterial, 
+                        hdMaterial, hdMaterial, hdMaterial 
+                    ];
+
+                    const exactMesh = new THREE.Mesh(exactGeo, multiMaterials);
+
+                    // Grab the target 3D panel group in the VR space
+                    const group = panels[slotIndex];
+                    
+                    // Remove all placeholder geometries completely
+                    while(group.children.length > 0){ 
+                        group.remove(group.children[0]); 
+                    }
+                    
+                    // Place our new structurally exact 3D design into the space
+                    group.add(exactMesh);
+                    
+                    // Flag for continuous 3D rotation animation
+                    group.userData.uploaded = true;
+                    
+                    // Update the HTML Label for the panel
+                    group.userData.label.innerText = `Generated Design ${slotIndex + 1}`;
+
+                    document.getElementById('loading').style.display = 'none';
+
+                    // Change button text to Re-Upload
+                    inputElement.parentElement.querySelector('button').innerText = 'Re-upload JPG';
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- SAVE SESSION & NAVIGATE TO REPORT ---
+        function saveSessionToReport() {
+            const sessionRecords = [];
+            for (let i = 0; i < 3; i++) {
+                const d = trackingData[i];
+                const maxFixation = (d.dwellMs > 0) ? (d.dwellMs * 0.72).toFixed(0) : 0; // Estimated peak fixation
+                sessionRecords.push({
+                    model:       d.name,
+                    part:        partTitles[part] || part,
+                    partKey:     part,
+                    visits:      d.visits,
+                    fixationMs:  parseInt(maxFixation),
+                    dwellMs:     d.dwellMs,
+                    uploaded:    panels[i] ? panels[i].userData.uploaded === true : false,
+                    labelName:   panels[i] ? panels[i].userData.label.innerText : d.name
+                });
+            }
+            const session = {
+                records:     sessionRecords,
+                partKey:     part,
+                partTitle:   partTitles[part] || part,
+                sessionDate: new Date().toISOString()
+            };
+            // Merge with existing sessions if any
+            let allSessions = [];
+            try { allSessions = JSON.parse(localStorage.getItem('vrReportSessions') || '[]'); } catch(e) {}
+            allSessions.push(session);
+            localStorage.setItem('vrReportSessions', JSON.stringify(allSessions));
+            localStorage.setItem('vrLatestSession', JSON.stringify(session));
+            window.location.href = 'report.html';
+        }
+    </script>
+</body>
+</html>
